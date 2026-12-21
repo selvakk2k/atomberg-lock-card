@@ -61,9 +61,6 @@ export const cardStyles = css`
     border-radius: 28px;
     box-shadow: 0 4px 18px color-mix(in srgb, var(--card-accent) 45%, transparent);
   }
-  ha-card.google-home .otp-hero-box {
-    border-radius: 24px;
-  }
   ha-card.google-home .history-tab {
     border-radius: 9999px;
   }
@@ -84,9 +81,6 @@ export const cardStyles = css`
     padding: 8px 10px;
   }
   ha-card.classic .btn-generate {
-    border-radius: 12px;
-  }
-  ha-card.classic .otp-hero-box {
     border-radius: 12px;
   }
   ha-card.classic .history-tab {
@@ -501,66 +495,6 @@ export const cardStyles = css`
     opacity: 0.5;
     cursor: not-allowed;
     transform: none;
-  }
-
-  /* Active / Generated OTP Card */
-  .otp-hero-box {
-    margin-top: 14px;
-    padding: 16px;
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--card-accent) 10%, var(--card-surface));
-    border: 1px solid color-mix(in srgb, var(--card-accent) 35%, var(--card-border));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-
-  .otp-digits {
-    font-size: 2rem;
-    font-weight: 800;
-    letter-spacing: 6px;
-    color: var(--card-text);
-    font-family: 'Courier New', Courier, monospace;
-    margin: 8px 0;
-    user-select: all;
-  }
-
-  .otp-meta {
-    font-size: 0.82rem;
-    color: var(--card-text-muted);
-    margin-bottom: 12px;
-  }
-
-  .otp-actions {
-    display: flex;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .otp-action-btn {
-    flex: 1;
-    padding: 8px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--card-border);
-    background: var(--card-surface);
-    color: var(--card-text);
-    font-size: 0.8rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .otp-action-btn:hover {
-    background: var(--card-surface-hover);
-  }
-
-  .otp-action-btn ha-icon {
-    --mdc-icon-size: 16px;
   }
 
   /* History Page Styles */
