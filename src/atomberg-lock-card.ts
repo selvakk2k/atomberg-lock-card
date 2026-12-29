@@ -647,6 +647,15 @@ export class AtombergLockCard extends LitElement {
     `;
   }
 
+  private _resolveColor(color?: string): string {
+    if (!color) return '';
+    const trimmed = color.trim();
+    if (!trimmed) return '';
+    if (/^(#|rgb|hsl|var\()/i.test(trimmed)) return trimmed;
+    if (/^[a-z0-9-]+$/i.test(trimmed)) return `var(--${trimmed}-color)`;
+    return trimmed;
+  }
+
   private _renderCompact(
     stateObj: any,
     batteryNum: number | null,
@@ -676,8 +685,8 @@ export class AtombergLockCard extends LitElement {
     const isGoogleHome = this._config.full_layout === 'google_home';
     const layoutClass = isGoogleHome ? 'google-home' : 'classic';
     const cardStyle = [
-      this._config.accent_color ? `--card-accent: ${this._config.accent_color};` : '',
-      this._config.main_color ? `--card-bg: ${this._config.main_color};` : '',
+      this._config.accent_color ? `--card-accent: ${this._resolveColor(this._config.accent_color)};` : '',
+      this._config.main_color ? `--card-bg: ${this._resolveColor(this._config.main_color)};` : '',
     ].filter(Boolean).join(' ');
 
     return html`
@@ -883,8 +892,8 @@ export class AtombergLockCard extends LitElement {
     const isGoogleHome = this._config.full_layout === 'google_home';
     const cardClasses = isGoogleHome ? 'google-home' : 'classic';
     const cardStyle = [
-      this._config.accent_color ? `--card-accent: ${this._config.accent_color};` : '',
-      this._config.main_color ? `--card-bg: ${this._config.main_color};` : '',
+      this._config.accent_color ? `--card-accent: ${this._resolveColor(this._config.accent_color)};` : '',
+      this._config.main_color ? `--card-bg: ${this._resolveColor(this._config.main_color)};` : '',
     ].filter(Boolean).join(' ');
 
     return html`
