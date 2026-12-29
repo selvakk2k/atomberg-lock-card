@@ -199,9 +199,30 @@ export class AtombergLockCard extends LitElement {
     return '';
   }
 
+  private _getDeviceEntityIds(domain: string): string[] {
+    const primary = this._getEntityId();
+    if (!primary || !this.hass?.states) return [];
+    const entities = (this.hass as any).entities;
+    const deviceId = entities?.[primary]?.device_id;
+    if (!deviceId) return [];
+    return Object.keys(this.hass.states).filter(
+      (id) => id.startsWith(`${domain}.`) && entities?.[id]?.device_id === deviceId
+    );
+  }
+
   private _getSecondaryEntityId(prefix: string, fallbackKeywords: string[]): string {
     const primary = this._getEntityId();
     if (!primary || !this.hass?.states) return '';
+
+    // Prefer companion sensors registered to the same device (e.g. dreadedlama/atomberg-lock)
+    const deviceSensors = this._getDeviceEntityIds('sensor');
+    if (deviceSensors.length > 0) {
+      for (const kw of fallbackKeywords) {
+        const found = deviceSensors.find((id) => id.toLowerCase().includes(kw));
+        if (found) return found;
+      }
+    }
+
     const baseName = primary.replace('lock.', '');
 
     for (const kw of fallbackKeywords) {
@@ -231,7 +252,11 @@ export class AtombergLockCard extends LitElement {
     if (!entityId || !this.hass) return;
 
     const stateObj = this.hass.states[entityId];
-    const isLocked = stateObj ? stateObj.state === 'locked' : true;
+    if (!stateObj || stateObj.state === 'unavailable' || stateObj.state === 'unknown') {
+      this._triggerToast('Lock is unavailable');
+      return;
+    }
+    const isLocked = stateObj.state === 'locked';
 
     if (isLocked && this._config.confirm_unlock) {
       const confirmed = window.confirm('Are you sure you want to unlock the door?');
@@ -255,15 +280,31 @@ export class AtombergLockCard extends LitElement {
 
     const primary = this._getEntityId();
     const baseName = primary.replace('lock.', '');
-    let syncBtnId = `button.${baseName}_sync_status`;
-    if (!this.hass.states[syncBtnId]) {
-      const buttonKeys = Object.keys(this.hass.states).filter((e) => e.startsWith('button.'));
-      syncBtnId = buttonKeys.find((k) => k.includes(baseName) && (k.includes('sync') || k.includes('log'))) || '';
+    let syncBtnId = '';
+    const deviceButtons = this._getDeviceEntityIds('button');
+    if (deviceButtons.length > 0) {
+      syncBtnId =
+        deviceButtons.find((k) => {
+          const lower = k.toLowerCase();
+          return lower.includes('sync') || lower.includes('fetch') || lower.includes('log');
+        }) || '';
+    }
+    if (!syncBtnId) {
+      const exactCandidate = `button.${baseName}_sync_status`;
+      if (this.hass.states[exactCandidate]) {
+        syncBtnId = exactCandidate;
+      } else {
+        const buttonKeys = Object.keys(this.hass.states).filter((e) => e.startsWith('button.'));
+        syncBtnId =
+          buttonKeys.find((k) => k.includes(baseName) && (k.includes('sync') || k.includes('fetch') || k.includes('log'))) ||
+          '';
+      }
     }
 
     try {
       // First attempt dedicated integration sync service with WebSocket return_response
       let syncedData: any = null;
+      let usedSyncAction = false;
       try {
         const res: any = await this.hass.callWS({
           type: 'call_service',
@@ -275,10 +316,12 @@ export class AtombergLockCard extends LitElement {
           return_response: true,
         });
         syncedData = res?.response || res?.service_response || res;
+        usedSyncAction = true;
       } catch (svcErr) {
         // Fallback to button press or update_entity
         if (syncBtnId && this.hass.states[syncBtnId]) {
           await this.hass.callService('button', 'press', { entity_id: syncBtnId });
+          usedSyncAction = true;
         } else {
           await this.hass.callService('homeassistant', 'update_entity', { entity_id: primary });
         }
@@ -307,7 +350,7 @@ export class AtombergLockCard extends LitElement {
           this._triggerToast(`Sync complete: ${total} records up to date`);
         }
       } else {
-        this._triggerToast('Sync completed');
+        this._triggerToast(usedSyncAction ? 'Sync completed' : 'Status refreshed');
       }
     } catch (err: any) {
       this._triggerToast(`Sync failed: ${err.message || err}`);
@@ -368,6 +411,47 @@ export class AtombergLockCard extends LitElement {
     const isLocked = stateObj.state === 'locked';
     const isUnlocking = stateObj.state === 'unlocking';
     const isLocking = stateObj.state === 'locking';
+    const isJammed = stateObj.state === 'jammed';
+    const isUnavailable = stateObj.state === 'unavailable' || stateObj.state === 'unknown';
+    const stateClass = isUnavailable ? 'unavailable' : isJammed ? 'jammed' : isLocked ? 'locked' : 'unlocked';
+    const stateLabel = isUnavailable
+      ? (stateObj.state === 'unknown' ? 'Unknown' : 'Unavailable')
+      : isJammed
+      ? 'Jammed'
+      : isUnlocking
+      ? 'Unlocking...'
+      : isLocking
+      ? 'Locking...'
+      : isLocked
+      ? 'Locked'
+      : 'Unlocked';
+    const stateColor = isUnavailable
+      ? 'var(--card-text-muted)'
+      : isJammed
+      ? 'var(--error-color, #ef5350)'
+      : isLocked
+      ? 'var(--card-locked)'
+      : 'var(--card-unlocked)';
+    const stateIcon = isUnavailable
+      ? 'mdi:lock-off-outline'
+      : isJammed
+      ? 'mdi:lock-alert'
+      : isLocked
+      ? 'mdi:lock'
+      : isUnlocking
+      ? 'mdi:lock-clock'
+      : isLocking
+      ? 'mdi:lock-reset'
+      : 'mdi:lock-open-variant';
+    const stateSubtext = isUnavailable
+      ? 'Lock is offline'
+      : isJammed
+      ? 'Lock mechanism is jammed'
+      : isLocked
+      ? 'Door is secured'
+      : 'Door is unlocked';
+    const footerDotClass = isUnavailable ? 'offline' : isJammed ? 'jammed' : '';
+    const footerLabel = isUnavailable ? 'Offline' : isJammed ? 'Jammed' : 'Bluetooth BLE';
 
     return html`
       <!-- Option A Header: Full-width title on top, telemetry in subtitle row -->
@@ -375,7 +459,7 @@ export class AtombergLockCard extends LitElement {
         <div class="header-left">
           <div class="device-title">${friendlyName}</div>
           <div class="device-subtitle-row">
-            <span class="status-state ${isLocked ? 'locked' : 'unlocked'}">${stateObj.state.toUpperCase()}</span>
+            <span class="status-state ${stateClass}">${stateObj.state.toUpperCase()}</span>
             <span class="sep">•</span>
             ${batteryNum !== null
               ? html`
@@ -416,71 +500,61 @@ export class AtombergLockCard extends LitElement {
         ? html`
             <div class="hero-container">
               <div
-                class="lock-dial ${isLocked ? 'locked' : 'unlocked'}"
+                class="lock-dial ${stateClass}"
                 @click="${() => {
+                  if (isUnavailable) return;
                   this._haptic('selection');
                   this._toggleLock();
                 }}"
-                title="${isLocked ? 'Click to Unlock' : 'Click to Lock'}"
+                title="${isUnavailable ? 'Lock is unavailable' : isLocked ? 'Click to Unlock' : 'Click to Lock'}"
               >
                 <ha-icon
-                  icon="${isLocked
-                    ? 'mdi:lock'
-                    : isUnlocking
-                    ? 'mdi:lock-clock'
-                    : isLocking
-                    ? 'mdi:lock-reset'
-                    : 'mdi:lock-open-variant'}"
-                  style="color: ${isLocked ? 'var(--card-locked)' : 'var(--card-unlocked)'};"
+                  icon="${stateIcon}"
+                  style="color: ${stateColor};"
                 ></ha-icon>
               </div>
-              <div class="dial-status-label" style="color: ${isLocked ? 'var(--card-locked)' : 'var(--card-unlocked)'};">
-                ${isUnlocking ? 'Unlocking...' : isLocking ? 'Locking...' : isLocked ? 'Locked' : 'Unlocked'}
+              <div class="dial-status-label" style="color: ${stateColor};">
+                ${stateLabel}
               </div>
               <div class="dial-subtext">
-                ${isLocked ? 'Tap dial to unlock' : 'Tap dial to lock'}
+                ${isUnavailable ? 'Connection lost' : isJammed ? 'Check door latch' : isLocked ? 'Tap dial to unlock' : 'Tap dial to lock'}
               </div>
             </div>
           `
         : html`
             <div
-              class="lock-block ${isLocked ? 'locked' : 'unlocked'}"
+              class="lock-block ${stateClass}"
               @click="${() => {
+                if (isUnavailable) return;
                 this._haptic('selection');
                 this._toggleLock();
               }}"
             >
               <div class="lock-block-left">
                 <div class="lock-block-icon-btn">
-                  <ha-icon
-                    icon="${isLocked
-                      ? 'mdi:lock'
-                      : isUnlocking
-                      ? 'mdi:lock-clock'
-                      : isLocking
-                      ? 'mdi:lock-reset'
-                      : 'mdi:lock-open-variant'}"
-                  ></ha-icon>
+                  <ha-icon icon="${stateIcon}"></ha-icon>
                 </div>
                 <div class="lock-block-text">
                   <div class="lock-block-state">
-                    ${isUnlocking ? 'Unlocking...' : isLocking ? 'Locking...' : isLocked ? 'Locked' : 'Unlocked'}
+                    ${stateLabel}
                   </div>
                   <div class="lock-block-sub">
-                    ${isLocked ? 'Door is secured' : 'Door is unlocked'} • Bluetooth BLE
+                    ${stateSubtext} • ${footerLabel}
                   </div>
                 </div>
               </div>
               <button
                 class="lock-block-toggle-btn"
+                ?disabled=${isUnavailable}
                 @click="${(e: Event) => {
                   e.stopPropagation();
+                  if (isUnavailable) return;
                   this._haptic('selection');
                   this._toggleLock();
                 }}"
               >
-                <ha-icon icon="${isLocked ? 'mdi:lock-open-variant' : 'mdi:lock'}"></ha-icon>
-                <span>${isLocked ? 'Unlock' : 'Lock'}</span>
+                <ha-icon icon="${isUnavailable ? 'mdi:lock-off-outline' : isLocked ? 'mdi:lock-open-variant' : 'mdi:lock'}"></ha-icon>
+                <span>${isUnavailable ? 'Offline' : isLocked ? 'Unlock' : 'Lock'}</span>
               </button>
             </div>
           `}
@@ -488,8 +562,8 @@ export class AtombergLockCard extends LitElement {
       <!-- Footer -->
       <div class="card-footer">
         <div class="footer-status">
-          <div class="status-dot"></div>
-          <span>Bluetooth BLE</span>
+          <div class="status-dot ${footerDotClass}"></div>
+          <span>${footerLabel}</span>
         </div>
         <div>
           ${lastUserState || lastEventState
@@ -574,10 +648,14 @@ export class AtombergLockCard extends LitElement {
     const isLocked = stateObj.state === 'locked';
     const isUnlocking = stateObj.state === 'unlocking';
     const isLocking = stateObj.state === 'locking';
+    const isJammed = stateObj.state === 'jammed';
     const isUnavailable = stateObj.state === 'unavailable' || stateObj.state === 'unknown';
+    const isDisabled = isUnavailable || isJammed;
 
     const statusText = isUnavailable
-      ? 'Unavailable'
+      ? (stateObj.state === 'unknown' ? 'Unknown' : 'Unavailable')
+      : isJammed
+      ? 'Jammed'
       : isUnlocking
       ? 'Unlocking...'
       : isLocking
@@ -605,14 +683,16 @@ export class AtombergLockCard extends LitElement {
         <!-- Compact Header: Clean single-line header matching Fan/AC/Washer -->
         <div class="compact-header">
           <button
-            class="compact-icon-btn ${isLocked ? 'locked' : 'unlocked'} ${isUnavailable ? 'disabled' : ''}"
-            title="${isLocked ? 'Unlock Door' : 'Lock Door'}"
+            class="compact-icon-btn ${isLocked ? 'locked' : 'unlocked'} ${isDisabled ? 'disabled' : ''}"
+            ?disabled=${isDisabled}
+            title="${isUnavailable ? 'Lock is unavailable' : isJammed ? 'Lock is jammed' : isLocked ? 'Unlock Door' : 'Lock Door'}"
             @click="${(e: Event) => {
               e.stopPropagation();
+              if (isDisabled) return;
               this._toggleLock();
             }}"
           >
-            <ha-icon icon="${isLocked ? 'mdi:lock' : 'mdi:lock-open-variant'}"></ha-icon>
+            <ha-icon icon="${isUnavailable ? 'mdi:lock-off-outline' : isJammed ? 'mdi:lock-alert' : isLocked ? 'mdi:lock' : 'mdi:lock-open-variant'}"></ha-icon>
           </button>
           <div class="compact-title">${friendlyName}</div>
           <ha-icon class="compact-chevron" icon="mdi:chevron-right"></ha-icon>
@@ -686,7 +766,7 @@ export class AtombergLockCard extends LitElement {
     const lastUserId = this._config.last_user_sensor || this._getSecondaryEntityId('last_user', ['last_user', 'last_unlocked_by', 'last_credential', 'user']);
     const lastUserState = lastUserId && this.hass.states[lastUserId] ? this.hass.states[lastUserId].state : null;
 
-    const lastEventId = this._config.last_event_sensor || this._getSecondaryEntityId('last_event', ['last_event', 'last_event_time', 'event', 'history', 'access_log']);
+    const lastEventId = this._config.last_event_sensor || this._getSecondaryEntityId('last_event', ['last_event', 'last_event_time', 'event', 'history', 'access_log', 'logs']);
     const lastEventState = lastEventId && this.hass.states[lastEventId] ? this.hass.states[lastEventId].state : null;
 
     const friendlyName = this._config.name || stateObj.attributes.friendly_name || 'Atomberg Smart Lock';
@@ -696,9 +776,11 @@ export class AtombergLockCard extends LitElement {
       stateObj?.attributes?.unlock_history,
       stateObj?.attributes?.access_logs,
       stateObj?.attributes?.logs,
+      stateObj?.attributes?.recent_events,
       lastEventId && this.hass.states[lastEventId]?.attributes?.unlock_history,
       lastEventId && this.hass.states[lastEventId]?.attributes?.access_logs,
       lastEventId && this.hass.states[lastEventId]?.attributes?.logs,
+      lastEventId && this.hass.states[lastEventId]?.attributes?.recent_events,
     ];
     const entityHistoryRaw =
       candidateAttributes.find((attr) => Array.isArray(attr) && attr.length > 0) ??

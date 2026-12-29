@@ -296,6 +296,25 @@ export const cardStyles = css`
     color: #4caf50;
   }
 
+  .lock-block.unavailable .lock-block-state,
+  .lock-block.unavailable .lock-block-icon-btn {
+    color: var(--card-text-muted);
+    border-color: var(--card-border);
+    box-shadow: none;
+  }
+
+  .lock-block.unavailable {
+    opacity: 0.72;
+    cursor: not-allowed;
+  }
+
+  .lock-block.jammed .lock-block-state,
+  .lock-block.jammed .lock-block-icon-btn {
+    color: var(--error-color, #ef5350);
+    border-color: var(--error-color, #ef5350);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--error-color, #ef5350) 35%, transparent);
+  }
+
   .lock-block-sub {
     font-size: 0.8rem;
     font-weight: 500;
@@ -321,9 +340,14 @@ export const cardStyles = css`
     flex-shrink: 0;
   }
 
-  .lock-block-toggle-btn:hover {
+  .lock-block-toggle-btn:hover:not(:disabled) {
     background: var(--card-surface-hover);
     border-color: var(--card-accent);
+  }
+
+  .lock-block-toggle-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   .lock-block-toggle-btn ha-icon {
@@ -375,6 +399,24 @@ export const cardStyles = css`
     border-color: var(--card-unlocked);
     box-shadow: 0 0 24px color-mix(in srgb, var(--card-unlocked) 35%, transparent),
                 inset 0 0 16px color-mix(in srgb, var(--card-unlocked) 20%, transparent);
+  }
+
+  .lock-dial.unavailable {
+    border-color: var(--card-border);
+    box-shadow: none;
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .lock-dial.unavailable:hover,
+  .lock-dial.unavailable:active {
+    transform: none;
+  }
+
+  .lock-dial.jammed {
+    border-color: var(--error-color, #ef5350);
+    box-shadow: 0 0 24px color-mix(in srgb, var(--error-color, #ef5350) 35%, transparent),
+                inset 0 0 16px color-mix(in srgb, var(--error-color, #ef5350) 18%, transparent);
   }
 
   .lock-dial ha-icon {
@@ -887,6 +929,16 @@ export const cardStyles = css`
     border-radius: 50%;
     background: var(--card-success);
     box-shadow: 0 0 6px var(--card-success);
+  }
+
+  .status-dot.offline {
+    background: var(--card-text-muted);
+    box-shadow: none;
+  }
+
+  .status-dot.jammed {
+    background: var(--error-color, #ef5350);
+    box-shadow: 0 0 6px var(--error-color, #ef5350);
   }
 
   .toast {
