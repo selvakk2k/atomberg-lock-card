@@ -611,7 +611,15 @@ export class AtombergLockCard extends LitElement {
                 const icon = this._getCredentialIcon(item.credential_type);
                 const rawTimeSource = item.raw_timestamp ?? item.timestamp ?? item.datetime ?? item.recordTime ?? item.time;
                 const timeStr = this._formatFriendlyCreated(rawTimeSource);
-                const userName = item.user_name || item.detail || (item.slot_id !== undefined ? `Slot ${item.slot_id}` : (item.slot !== undefined ? `Slot ${item.slot}` : 'User'));
+                const slotLabel = item.slot_id !== undefined
+                  ? `Slot ${item.slot_id}`
+                  : item.slot !== undefined
+                  ? `Slot ${item.slot}`
+                  : null;
+                const rawDetail = typeof item.detail === 'string' ? item.detail : '';
+                const detailHasPin = /\b(pin|passcode|otp)\b/i.test(rawDetail) && /\d{3,}/.test(rawDetail);
+                const safeDetail = detailHasPin ? (slotLabel || 'PIN Code') : rawDetail;
+                const userName = item.user_name || safeDetail || slotLabel || 'User';
                 const credType = item.credential_type || 'Unknown';
                 const source = (item.source || 'ble').toUpperCase();
 
@@ -772,17 +780,29 @@ export class AtombergLockCard extends LitElement {
 
     const friendlyName = this._config.name || stateObj.attributes.friendly_name || 'Atomberg Smart Lock';
 
-    // Physical unlock history lookup: reconcile entity attributes and local sync records
-    const candidateAttributes = [
+    // Physical unlock history lookup: scan the lock entity, configured/last-event sensor,
+    // and all companion sensors on the same device (e.g. dreadedlama/atomberg-lock Logs sensor)
+    const historyEntityIds = new Set<string>();
+    if (lastEventId) historyEntityIds.add(lastEventId);
+    for (const sid of this._getDeviceEntityIds('sensor')) {
+      historyEntityIds.add(sid);
+    }
+    const candidateAttributes: any[] = [
       stateObj?.attributes?.unlock_history,
       stateObj?.attributes?.access_logs,
       stateObj?.attributes?.logs,
       stateObj?.attributes?.recent_events,
-      lastEventId && this.hass.states[lastEventId]?.attributes?.unlock_history,
-      lastEventId && this.hass.states[lastEventId]?.attributes?.access_logs,
-      lastEventId && this.hass.states[lastEventId]?.attributes?.logs,
-      lastEventId && this.hass.states[lastEventId]?.attributes?.recent_events,
     ];
+    for (const sid of historyEntityIds) {
+      const attrs = this.hass.states[sid]?.attributes;
+      if (!attrs) continue;
+      candidateAttributes.push(
+        attrs.recent_events,
+        attrs.unlock_history,
+        attrs.access_logs,
+        attrs.logs
+      );
+    }
     const entityHistoryRaw =
       candidateAttributes.find((attr) => Array.isArray(attr) && attr.length > 0) ??
       candidateAttributes.find((attr) => Array.isArray(attr));
