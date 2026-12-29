@@ -651,6 +651,7 @@ export class AtombergLockCard extends LitElement {
     const isJammed = stateObj.state === 'jammed';
     const isUnavailable = stateObj.state === 'unavailable' || stateObj.state === 'unknown';
     const isDisabled = isUnavailable || isJammed;
+    const stateClass = isUnavailable ? 'unavailable' : isJammed ? 'jammed' : isLocked ? 'locked' : 'unlocked';
 
     const statusText = isUnavailable
       ? (stateObj.state === 'unknown' ? 'Unknown' : 'Unavailable')
@@ -700,7 +701,7 @@ export class AtombergLockCard extends LitElement {
 
         <!-- Compact Hero State: Horizontally Centered -->
         <div class="compact-center">
-          <div class="compact-value ${isLocked ? 'locked' : 'unlocked'}">${statusText}</div>
+          <div class="compact-value ${stateClass}">${statusText}</div>
         </div>
 
         <!-- Compact Footer: Symmetrical 3-element row matching sibling cards -->

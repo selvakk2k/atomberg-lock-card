@@ -1,6 +1,6 @@
 {
   "name": "atomberg-lock-card",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A Lovelace card for Atomberg Smart Locks with local BLE control, battery monitoring, and activity audit logs",
   "type": "module",
   "main": "dist/atomberg-lock-card.js",

@@ -140,6 +140,12 @@ export const cardStyles = css`
   .status-state.unlocked {
     color: var(--card-unlocked);
   }
+  .status-state.unavailable {
+    color: var(--card-text-muted);
+  }
+  .status-state.jammed {
+    color: var(--error-color, #ef5350);
+  }
 
   .sep {
     opacity: 0.4;
@@ -1141,6 +1147,14 @@ export const cardStyles = css`
 
   .compact-value.unlocked {
     color: #4caf50;
+  }
+
+  .compact-value.unavailable {
+    color: var(--card-text-muted);
+  }
+
+  .compact-value.jammed {
+    color: var(--error-color, #ef5350);
   }
 
   .compact-footer {
