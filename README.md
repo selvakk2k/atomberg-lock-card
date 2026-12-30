@@ -2,7 +2,7 @@
 
 <!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=flat-square" alt="Marketplace Custom"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?style=flat-square" alt="Marketplace Default"></a>
   <a href="https://github.com/selvakk2k/atomberg-lock-card/releases/latest"><img src="https://img.shields.io/github/v/release/selvakk2k/atomberg-lock-card?label=Stable&style=flat-square" alt="Stable"></a>
   <a href="https://github.com/selvakk2k/atomberg-lock-card/releases"><img src="https://img.shields.io/github/v/release/selvakk2k/atomberg-lock-card?include_prereleases&label=Beta&color=orange&style=flat-square" alt="Beta"></a>
   <a href="https://github.com/selvakk2k"><img src="https://img.shields.io/badge/AI%20Assisted-Antigravity%20%7C%20Claude%20%7C%20CodeRabbit-blueviolet?style=flat-square" alt="AI-Assisted"></a>
@@ -41,11 +41,10 @@ A custom Lovelace card for Atomberg Smart Door Locks (SL1 / SL1 Pro) in Home Ass
 
 **Home Assistant `2026.11+` (Marketplace):**
 1. Click the **Open Marketplace repository** button above, or go to **Settings** → **Marketplace**.
-2. Select **Add from link** (upper-right), enter `https://github.com/selvakk2k/atomberg-lock-card` (connect GitHub if prompted), and select **Add** *(if prompted for **Type**, select **Dashboard**)*.
-3. Open **Atomberg Smart Lock Card**, select **Download**, and reload your dashboard.
+2. Search for **Atomberg Smart Lock Card**, open it, select **Download**, and reload your dashboard.
 
 **Home Assistant `<= 2026.10` (Legacy HACS):**
-1. Open **HACS** in your sidebar → top-right menu (⋮) → **Custom repositories** → Add `https://github.com/selvakk2k/atomberg-lock-card` with category **Dashboard**.
+1. Open **HACS** in your sidebar.
 2. Search for **Atomberg Smart Lock Card**, click **Download**, and reload your dashboard.
 
 ### Method 2: Manual Installation via Lovelace Resources
